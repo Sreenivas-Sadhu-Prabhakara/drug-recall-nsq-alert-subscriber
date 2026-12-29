@@ -1,0 +1,127 @@
+/* Drug Recall & NSQ Alert Subscriber — the components the shared kit does not
+   carry: the coverage banner, the match cards keyed by certainty, the quarantine
+   state and log cards, and the chain-verify bar. Everything is built from the
+   kit's own tokens so light and dark both work. No colour is carried in an
+   inline style attribute: the strict CSP forbids those, so levels are classes. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 8px; font-size: .98rem; }
+.panel > p.hint, .panel p.hint { font-size: .85rem; color: var(--ink-3); max-width: 74ch; margin: 0 0 12px; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.empty { font-size: .9rem; color: var(--ink-3); }
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+
+textarea { width: 100%; font: inherit; font-size: .9rem; padding: 11px 13px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
+  font-family: var(--mono); resize: vertical; }
+textarea:focus { outline: 2px solid var(--tool); outline-offset: 1px; border-color: var(--tool); }
+
+/* visually hidden, still read by a screen reader */
+.vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* coverage banner on the alerts screen */
+.coverage { border-radius: var(--radius); border: 1px solid var(--line); padding: 14px 16px;
+  margin: 0 0 16px; background: var(--surface-2); font-size: .9rem; color: var(--ink-2); }
+.coverage.warn { border-left: 3px solid var(--warn); }
+.coverage.block { border-left: 3px solid var(--bad); color: var(--bad); }
+.coverage .stale { display: block; margin-top: 8px; color: var(--warn); font-weight: 600; }
+
+/* counts strip (shared look) */
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+.counts .c { flex: 1 1 120px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface-2); padding: 10px 12px; }
+.counts .c .n { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.counts .c .l { font-size: .72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.red { border-left: 3px solid var(--bad); } .counts .c.red .n { color: var(--bad); }
+.counts .c.amber { border-left: 3px solid var(--warn); } .counts .c.amber .n { color: var(--warn); }
+.counts .c.grey { border-left: 3px solid var(--line-2); }
+
+/* a match is a card, so it stacks cleanly on a phone instead of a wide table */
+.match { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  padding: 15px 17px; margin: 0 0 12px; border-left: 4px solid var(--line-2); }
+.match.batch { border-left-color: var(--bad); }
+.match.product { border-left-color: var(--warn); }
+.match.watch { border-left-color: var(--ink-3); }
+.match .head { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.match .head .name { font-weight: 700; font-size: 1.02rem; }
+.match .head .mol { color: var(--ink-3); font-size: .86rem; }
+.match .why { list-style: none; padding: 0; margin: 10px 0 0; font-size: .85rem; color: var(--ink-2); }
+.match .why li { padding: 2px 0 2px 18px; position: relative; }
+.match .why li::before { content: "·"; position: absolute; left: 6px; color: var(--ink-3); }
+.match .caution { font-size: .88rem; margin: 11px 0 0; padding: 10px 12px; border-radius: 8px;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); }
+.match.batch .caution { border-left: 3px solid var(--bad); }
+.match .alertbox { margin: 11px 0 0; font-size: .83rem; color: var(--ink-2);
+  border-top: 1px dashed var(--line); padding-top: 10px; }
+.match .alertbox dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 16px; margin: 6px 0 0; }
+.match .alertbox dl div { min-width: 0; }
+.match .alertbox dt { font-size: .68rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.match .alertbox dd { margin: 1px 0 0; overflow-wrap: anywhere; }
+.match .btnrow { margin-top: 12px; }
+
+/* status / list / log cards */
+.rowcard { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  padding: 13px 15px; margin: 0 0 10px; }
+.rowcard.inactive { opacity: .7; }
+.rowcard .top { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.rowcard .top .name { font-weight: 700; }
+.rowcard .top .sp { margin-left: auto; }
+.rowcard dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px 16px; margin: 9px 0 0; }
+.rowcard dl div { min-width: 0; }
+.rowcard dt { font-size: .68rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.rowcard dd { margin: 1px 0 0; font-size: .88rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.rowcard .act { font: inherit; font-size: .78rem; cursor: pointer; padding: 5px 11px; border-radius: 7px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
+.rowcard .act:hover { color: var(--ink); border-color: var(--ink-3); }
+.rowcard .act.danger:hover { color: var(--bad); border-color: var(--bad); }
+
+/* status chip (shared look) */
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono);
+  font-size: .7rem; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
+.chip.red { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.chip.red::before { background: var(--bad); }
+.chip.amber { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.chip.amber::before { background: var(--warn); }
+.chip.green { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.chip.green::before { background: var(--ok); }
+.chip.grey::before { background: var(--ink-3); }
+
+.tag-correct { font-size: .68rem; color: var(--warn); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.tag-super { font-size: .68rem; color: var(--ink-3); font-style: italic; }
+
+/* chain verify bar */
+.verifybar { border-radius: var(--radius); padding: 11px 14px; margin: 0 0 14px; font-size: .88rem;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); border-left: 3px solid var(--ok); }
+.verifybar.broken { border-left-color: var(--bad); color: var(--bad); font-weight: 600; }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+#import-report .warn-list, .report .warn-list { margin: 10px 0 0; padding-left: 20px; }
+#import-report .warn-list li, .report .warn-list li { font-size: .83rem; color: var(--warn); margin: 3px 0; }
+.report { font-size: .88rem; color: var(--ink-2); margin-top: 12px; }
+.report.ok { color: var(--ok); }
+
+#data-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26ch; }
+#data-file-full { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+@media (max-width: 620px) {
+  .row2 { grid-template-columns: 1fr; }
+  .counts .c { flex-basis: calc(50% - 5px); }
+  #data-file { display: none; }
+  .brand .tag { display: none; }
+}
+
+@media print {
+  .tabs, .flash, .btnrow, #q-form, #stock-form, .hero .who, .hero .lede { display: none; }
+  .panel { border: none; padding: 0; margin: 0; }
+  .match, .rowcard { break-inside: avoid; }
+}

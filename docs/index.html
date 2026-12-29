@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Drug Recall &amp; NSQ Alert Subscriber · Open MSME</title>
+<meta name="description" content="A free, offline single-binary tool for pharmacies and labs in India and the Philippines. Record the medicines you stock, import the CDSCO NSQ and FDA-PH recall lists, and see which of your own batches a list names — then quarantine them in an append-only, hash-chained register.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Recall &amp; NSQ Alerts <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Pharmacies &amp; diagnostic labs · India and the Philippines</p>
+    <h1>Which of your stock did a recall or NSQ list just name?</h1>
+    <p class="lede">A pharmacy stocks hundreds of SKUs. Every month CDSCO publishes lists of batches found not of standard quality or declared spurious, and the FDA in the Philippines issues recall advisories. The dangerous ones are the batches already on your shelf. This tool matches those lists against what you actually stock — down to the batch number — and lets you quarantine the affected stock in a register you can show an inspector.</p>
+    <div class="who">
+      <span class="pill">Retail pharmacies, chemists, diagnostic labs</span>
+      <span class="pill reg">CDSCO NSQ / spurious lists (IN) · FDA recall advisories (PH)</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p>You tell it the medicines you carry — brand, molecule, maker and the batch or lot numbers on the shelf. You import the recall and not-of-standard-quality (NSQ) lists yourself, from the official sources. The tool then does one thing well: it says which of <em>your</em> stock a list names, and how sure it is.</p>
+
+    <p><strong>It grades every match by certainty.</strong> A match is never a bare yes or no — it shows which fields agreed and the exact row it came from:</p>
+    <div class="featgrid">
+      <div class="feat"><h3>Your batch is recalled</h3><p>A batch number on your shelf is named by the list, and the product or maker agrees. This is your stock. Pull it.</p></div>
+      <div class="feat"><h3>A product you stock is recalled</h3><p>Same product and maker, but the recalled batch is not among the ones you recorded — or you recorded none. Check your shelf against the batch on the list.</p></div>
+      <div class="feat"><h3>Worth a look</h3><p>The same molecule from a different maker, a batch number that collides across makers, or a spelling that looks like one of yours. Usually not your stock — but shown, so you confirm instead of assume.</p></div>
+    </div>
+
+    <p><strong>It will not pretend a clean screen is a clean shelf.</strong> The result is only as good as the lists you imported and the names you typed. When nothing matches, the tool says so in those words — "none of your stock is named in these lists" — and never "your stock is safe". A recall in a list you have not imported, or a medicine named differently from how you recorded it, cannot appear, and the tool keeps saying so.</p>
+
+    <p><strong>It records what you did, tamper-evident.</strong> Quarantining a batch writes a line to an append-only register. Nothing in it can be edited or deleted; a correction is a new line that supersedes an earlier one, and the current status of each batch is worked out by replaying the whole log. Every line is chained to the one before it with a SHA-256 hash, and the tool re-walks the chain on every load — a change made to the file outside the tool is detected and the broken line is named.</p>
+
+    <h2>Who it's for</h2>
+    <p>Small pharmacies, chemists and diagnostic labs in <strong>India</strong> and the <strong>Philippines</strong> — the ones where the person who checks the recalls is also the person at the counter, with no compliance desk to do it for them.</p>
+
+    <h2>A worked example</h2>
+    <p class="note">The numbers below are made up to show the shape of the tool. They are not a real recall. The tool itself starts empty and seeds no recall data; you import the real lists yourself.</p>
+    <p>Suppose you stock <strong>Calpol (Paracetamol), GlaxoSmithKline</strong>, with batches <strong>A-23</strong> and <strong>B-19</strong> on the shelf. You import the (imagined) CDSCO central-lab NSQ list for May 2025, one row of which reads:</p>
+    <pre tabindex="0">Name of Product     Batch No   Manufactured By             NSQ Result
+Calpol (Paracetamol)  A 23     GlaxoSmithKline Pvt Ltd     Assay</pre>
+    <p>The list writes the batch "A 23" with a space; you recorded "A-23" with a hyphen. The tool folds both to the same key, so it does <em>not</em> miss the match. It reports <strong>"Your batch is recalled"</strong> for Calpol batch A-23, shows that the batch, the brand and the maker all agreed, and quotes the row. You open the quarantine form already filled in, enter the 120 strips on hand, and record the action. The register now shows 120 units quarantined and a chain that verifies.</p>
+    <p>Had the list instead named batch <strong>C-77</strong> — one you do not stock — the tool would report <strong>"A product you stock is recalled"</strong> and tell you the recalled batch is not among the ones you recorded, so you check the shelf rather than assume you are clear.</p>
+
+    <h2>The rules it implements</h2>
+    <p>This tool prints no statutory rate, fine, threshold or deadline — a recall either names your stock or it does not, which depends on no such figure. What it relies on is where the lists come from and that they change:</p>
+    <ul>
+      <li><strong>CDSCO monthly NSQ and spurious-drug lists (India).</strong> CDSCO publishes, each month, separate lists of drugs found not of standard quality by central laboratories, by state laboratories, and of drugs declared spurious or adulterated. The lists are reissued and revised. The tool imports each as a dated list, matches on product, batch and maker, and lets a revised list supersede the one it replaces so the old one stops matching but stays on record. Source: CDSCO NSQ Drugs page, <code>cdsco.gov.in/opencms/opencms/en/Notifications/nsq-drugs/</code>.</li>
+      <li><strong>FDA recall advisories (Philippines).</strong> The FDA issues recall advisories for health products; they are published as advisories rather than in any fixed machine format. The tool imports them the same way as any other list, using its own column layout, which you map from the advisory by hand.</li>
+    </ul>
+    <p>The CSV column layout the tool reads is <strong>this tool's own working layout</strong>, not a published government format. CDSCO's own column headings differ between months, so the tool matches them leniently and reports any column it did not recognise. Always check an import against the original list.</p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It <strong>does not fetch</strong> recall lists. It makes no network connection of any kind; you import the lists yourself and keep them current.</li>
+      <li>It ships <strong>no recall data</strong>. A medicine it has never been told about cannot be reported — there is no seeded list that could go stale or be wrong.</li>
+      <li>It <strong>does not certify</strong> that your stock is safe, compliant or recall-free. It reports only what the lists you loaded say about the stock you recorded.</li>
+      <li>It is <strong>not a FEFO or expiry tracker, a sale register or a stock-value system</strong> — those are separate Open MSME tools (Batch &amp; Near-Expiry Guardian, Schedule H1 Sale Register).</li>
+    </ul>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre tabindex="0"># build it once, then run the binary anywhere
+go build -o drug-recall-nsq-alert-subscriber .
+./drug-recall-nsq-alert-subscriber -addr 127.0.0.1:8080 -data ./my-pharmacy.json
+
+# then open http://127.0.0.1:8080 in your browser</pre>
+    <p>The data file holds your stock and your recall history and is written readable only by you. Back it up by copying that one file. It binds to the loopback address, so nothing on your network can reach it unless you deliberately change <code>-addr</code>.</p>
+
+    <h2>Part of Open MSME</h2>
+    <p>This is one of the <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> tools — free, open-source, offline software for micro and small businesses in India and the Philippines. MIT licensed. The source is on GitHub.</p>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your register stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Drug Recall &amp; NSQ Alert Subscriber · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Recall &amp; NSQ Alerts <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Pharmacies &amp; diagnostic labs · India and the Philippines</p>
+    <h1>Which of your stock did a recall or NSQ list just name?</h1>
+    <p class="lede">Record the medicines you actually carry — molecule, brand, maker and batch. Import the recall and not-of-standard-quality lists the regulators publish. This tool tells you which of your own stock a list names, how certain the tie is, and lets you quarantine the affected batch in a register you can show an inspector.</p>
+    <div class="who">
+      <span class="pill">Retail pharmacies, chemists, diagnostic labs</span>
+      <span class="pill reg">CDSCO NSQ / spurious lists (IN) · FDA recall advisories (PH)</span>
+      <span class="pill">Runs on your machine · imports nothing by itself</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="alerts" aria-pressed="true">Alerts for your stock</button>
+    <button type="button" data-tab="stock" aria-pressed="false">Your stock</button>
+    <button type="button" data-tab="lists" aria-pressed="false">Recall lists</button>
+    <button type="button" data-tab="quarantine" aria-pressed="false">Quarantine register</button>
+    <button type="button" data-tab="data" aria-pressed="false">Data &amp; settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── alerts ───────── -->
+  <section class="card panel" id="panel-alerts">
+    <h2>What the lists you imported say about your stock</h2>
+    <div id="coverage"></div>
+    <div class="counts" id="alert-counts"></div>
+    <div id="matches"></div>
+    <p class="note">A match is only as good as the lists you have imported and the names you recorded. This screen finds nothing the lists do not contain, and it can miss a recall where your spelling differs from the list's. An empty result is <strong>not</strong> a certificate that your stock is clean — it means nothing you recorded appears in the lists you loaded.</p>
+  </section>
+
+  <!-- ───────── stock ───────── -->
+  <section class="card panel" id="panel-stock" hidden>
+    <h2>Medicines you stock</h2>
+    <p class="hint">The more you record, the more certain a match can be. A batch number lets the tool say "this exact stock is recalled"; without one it can only say "a batch of this was recalled — check yours".</p>
+    <form id="stock-form" autocomplete="off">
+      <input type="hidden" id="s-id">
+      <div class="row2">
+        <div class="field">
+          <label for="s-product">Brand / trade name</label>
+          <div class="inp"><input type="text" id="s-product" placeholder="Calpol"></div>
+        </div>
+        <div class="field">
+          <label for="s-molecule">Molecule / generic <span class="hint">as on the pack</span></label>
+          <div class="inp"><input type="text" id="s-molecule" placeholder="Paracetamol"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-maker">Maker / marketer</label>
+          <div class="inp"><input type="text" id="s-maker" placeholder="GlaxoSmithKline"></div>
+        </div>
+        <div class="field">
+          <label for="s-qty">Units on hand <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="s-qty" inputmode="numeric" placeholder="120"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-batches">Batch / lot numbers on the shelf <span class="hint">separate several with a semicolon</span></label>
+        <div class="inp"><input type="text" id="s-batches" placeholder="A-23; B-19"></div>
+      </div>
+      <div class="field">
+        <label for="s-note">Note <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="s-note"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save this item</button>
+        <button class="btn ghost" type="reset" id="s-clear">Clear the form</button>
+      </div>
+    </form>
+
+    <h3 class="sub">Your stock list</h3>
+    <div id="stock-list"></div>
+
+    <h3 class="sub">Import or export the stock list</h3>
+    <p class="hint">A CSV with columns <code>product, molecule, maker, batches, qty, note</code>. This is this tool's own layout, not any official format.</p>
+    <div class="field">
+      <label for="stock-file">Import a stock CSV</label>
+      <input type="file" id="stock-file" accept=".csv,text/csv">
+    </div>
+    <div class="field">
+      <label for="stock-import-mode">How to import</label>
+      <select id="stock-import-mode">
+        <option value="merge">Add to what is already here</option>
+        <option value="replace">Replace the whole stock list</option>
+      </select>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="stock-import-run">Import stock</button>
+      <a class="btn ghost" id="stock-export" href="api/stock.csv" download="stock.csv">Download stock CSV</a>
+    </div>
+    <div id="stock-import-report"></div>
+  </section>
+
+  <!-- ───────── recall lists ───────── -->
+  <section class="card panel" id="panel-lists" hidden>
+    <h2>Recall &amp; NSQ lists you have imported</h2>
+    <p class="hint">The tool imports nothing on its own. Open the official source yourself, copy its rows into a spreadsheet with the headings below, and import that file here. The sources are listed under Data &amp; settings.</p>
+
+    <h3 class="sub">Import a list</h3>
+    <p class="hint">Columns this tool reads (headings are matched leniently): <code>product</code> (or "drug name" / "name of product"), <code>batch</code>, <code>maker</code> (or "manufactured by"), <code>reason</code> (or "NSQ result"), <code>molecule</code>, <code>published</code>. A column it does not recognise is reported, never guessed. This is <strong>this tool's own working layout</strong> — always check an import against the original list.</p>
+    <div class="row2">
+      <div class="field">
+        <label for="l-source">Source</label>
+        <select id="l-source"></select>
+      </div>
+      <div class="field">
+        <label for="l-issued">Date the list was issued <span class="hint">optional</span></label>
+        <div class="inp"><input type="date" id="l-issued"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="l-reference">A reference to tell it apart <span class="hint">e.g. "NSQ central May 2025"</span></label>
+      <div class="inp"><input type="text" id="l-reference" placeholder="NSQ central May 2025"></div>
+    </div>
+    <div class="field">
+      <label for="l-supersedes">Does this revise an earlier list? <span class="hint">the earlier one stops being matched, but stays visible</span></label>
+      <select id="l-supersedes"></select>
+    </div>
+    <div class="field">
+      <label for="l-file">Choose a CSV file</label>
+      <input type="file" id="l-file" accept=".csv,text/csv">
+    </div>
+    <p class="hint">— or paste the rows (including the heading line) here —</p>
+    <div class="field">
+      <label for="l-csv" class="vh">Pasted CSV rows</label>
+      <textarea id="l-csv" rows="5" placeholder="Name of Product,Batch No,Manufactured By,NSQ Result&#10;Calpol (Paracetamol),A-23,GlaxoSmithKline Pvt Ltd,Assay"></textarea>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="l-import">Import this list</button>
+    </div>
+    <div id="list-import-report"></div>
+
+    <h3 class="sub">Loaded lists</h3>
+    <div id="lists"></div>
+  </section>
+
+  <!-- ───────── quarantine ───────── -->
+  <section class="card panel" id="panel-quarantine" hidden>
+    <h2>Quarantine register</h2>
+    <p class="hint">This is your evidence that you acted on a recall. It is append-only: nothing here can be edited or deleted. A correction is a new entry that supersedes an earlier one, and the current status of each batch is worked out by replaying the whole log. Every entry is linked to the one before it by a SHA-256 hash, so a change made outside this tool is detected.</p>
+
+    <div class="verifybar" id="verify-bar"></div>
+
+    <h3 class="sub">Record an action</h3>
+    <form id="q-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="q-stock">Stock item <span class="hint">pick one, or leave blank and type below</span></label>
+          <select id="q-stock"></select>
+        </div>
+        <div class="field">
+          <label for="q-action">Action</label>
+          <select id="q-action"></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="q-product">Product <span class="hint">filled from the stock item</span></label>
+          <div class="inp"><input type="text" id="q-product"></div>
+        </div>
+        <div class="field">
+          <label for="q-maker">Maker</label>
+          <div class="inp"><input type="text" id="q-maker"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="q-batch">Batch acted on</label>
+          <div class="inp"><input type="text" id="q-batch" placeholder="A-23"></div>
+        </div>
+        <div class="field">
+          <label for="q-qty">Units affected <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="q-qty" inputmode="numeric" placeholder="120"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="q-acted">Date the action happened</label>
+          <div class="inp"><input type="date" id="q-acted"></div>
+        </div>
+        <div class="field">
+          <label for="q-operator">Who did it</label>
+          <div class="inp"><input type="text" id="q-operator" placeholder="pharmacist on duty"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="q-alertsource">Recall source <span class="hint">what this answers</span></label>
+          <select id="q-alertsource"></select>
+        </div>
+        <div class="field">
+          <label for="q-alertref">Recall reference</label>
+          <div class="inp"><input type="text" id="q-alertref" placeholder="NSQ central May 2025"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="q-reason">Reason on the list</label>
+        <div class="inp"><input type="text" id="q-reason" placeholder="Assay / spurious / ..."></div>
+      </div>
+      <div class="field">
+        <label for="q-supersedes">Correcting an earlier entry? <span class="hint">pick the entry this one replaces</span></label>
+        <select id="q-supersedes"></select>
+      </div>
+      <div class="field">
+        <label for="q-note">Note <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="q-note"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Add this entry to the register</button>
+      </div>
+    </form>
+
+    <h3 class="sub">Current status, by batch</h3>
+    <div id="q-state"></div>
+
+    <h3 class="sub">The full log <span class="hint">oldest first, nothing removed</span></h3>
+    <div class="btnrow">
+      <a class="btn ghost" id="q-export" href="api/quarantine.csv" download="quarantine-register.csv">Download the register (CSV)</a>
+      <button class="btn ghost" type="button" id="q-print">Print it</button>
+    </div>
+    <div id="q-log"></div>
+  </section>
+
+  <!-- ───────── data & settings ───────── -->
+  <section class="card panel" id="panel-data" hidden>
+    <h2>Data and settings</h2>
+
+    <h3 class="sub">Freshness reminder</h3>
+    <p class="hint">CDSCO publishes a new NSQ list every month. This tool warns you when your newest imported list is older than the number of days below — its own rule of thumb, not a regulator's deadline. The warning cannot tell you a newer list exists; only that you have not imported one recently.</p>
+    <div class="row2">
+      <div class="field">
+        <label for="p-stale">Warn when the newest list is older than</label>
+        <div class="inp has-suf"><input type="text" id="p-stale" inputmode="numeric"><span class="suf">days</span></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="params-save">Save</button>
+    </div>
+
+    <h3 class="sub">Back up or restore everything</h3>
+    <p class="hint">The whole register — stock, lists and the quarantine log — is one JSON file. Back it up by downloading it or by copying the data file named below. A restored quarantine log is re-checked against its hash chain on load.</p>
+    <div class="btnrow">
+      <a class="btn ghost" id="backup-export" href="api/register.json" download="drug-recall-register.json">Download a backup</a>
+    </div>
+    <div class="field">
+      <label for="backup-file">Restore from a backup <span class="hint">replaces everything here</span></label>
+      <input type="file" id="backup-file" accept=".json,application/json">
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="backup-run">Restore</button>
+    </div>
+    <div id="backup-report"></div>
+
+    <h3 class="sub">Where your data lives</h3>
+    <p class="hint">Everything is in one JSON file, readable only by its owner. It holds your stock and your recall history; no patient or customer data is needed by this tool. Nothing is ever uploaded.</p>
+    <pre tabindex="0" id="data-file-full"></pre>
+
+    <h3 class="sub">Where the lists come from</h3>
+    <p class="hint">This tool never contacts these sites. Copy an address into your own browser, download the list, and import it under "Recall lists". The CDSCO layout changes between months, so always check the columns when you import.</p>
+    <pre tabindex="0">India — CDSCO monthly NSQ &amp; spurious lists (central and state labs)
+  https://cdsco.gov.in/opencms/opencms/en/Notifications/nsq-drugs/
+
+Philippines — FDA recall advisories
+  https://www.fda.gov.ph/advisories/</pre>
+
+    <h3 class="sub">Related Open MSME tools</h3>
+    <p class="hint">Other tools for pharmacies and labs. Plain text so you can copy them out; this tool makes no outbound request.</p>
+    <pre tabindex="0">Batch &amp; Near-Expiry Guardian          batch-near-expiry-guardian
+Schedule H1 Sale Register             schedule-h1-sale-register
+Narcotics &amp; Dangerous Drugs Register  narcotics-dangerous-drugs-register
+Generic Substitution &amp; Interaction   generic-substitution-interaction-checker
+  Browse all at https://sreenivas-sadhu-prabhakara.github.io/openmsme/</pre>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your register stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
