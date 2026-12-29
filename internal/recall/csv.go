@@ -66,6 +66,9 @@ func ReadAlertCSV(r io.Reader) ([]Alert, []string, error) {
 
 	out := []Alert{}
 	for n, row := range rows {
+		if len(row) > len(header) {
+			warnings = append(warnings, raggedRowWarning(n, len(row), len(header)))
+		}
 		a := Alert{
 			Product:  cell(row, idx, "product"),
 			Molecule: cell(row, idx, "molecule"),
@@ -108,6 +111,9 @@ func ReadStockCSV(r io.Reader) ([]StockItem, []string, error) {
 	}
 	out := []StockItem{}
 	for n, row := range rows {
+		if len(row) > len(header) {
+			warnings = append(warnings, raggedRowWarning(n, len(row), len(header)))
+		}
 		it := StockItem{
 			Product:  cell(row, idx, "product"),
 			Molecule: cell(row, idx, "molecule"),
@@ -184,6 +190,16 @@ func unmappedColumns(header []string, idx map[string]int) []string {
 		return []string{}
 	}
 	return []string{"these columns were not recognised and were ignored: " + strings.Join(unmapped, ", ")}
+}
+
+// raggedRowWarning flags a data row with more cells than the heading row. The
+// usual cause is a comma inside an unquoted value — a CDSCO "Manufactured By"
+// cell often carries the factory address — which splits that value and shifts
+// every later column, so the batch read for the row could be the wrong text and
+// a recalled batch could silently read as clean. The import still goes ahead; the
+// operator is told to check the row against the original list.
+func raggedRowWarning(n, rowLen, headerLen int) string {
+	return fmt.Sprintf("row %d has %d columns but the heading row has %d — a comma inside a value (for example a maker's address) was probably not quoted, so the columns may be shifted and the batch read wrongly; put quotes around that value and check this row against the original list", n+2, rowLen, headerLen)
 }
 
 func splitBatches(s string) []string {

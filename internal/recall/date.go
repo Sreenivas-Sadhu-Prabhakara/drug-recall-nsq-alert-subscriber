@@ -1,6 +1,7 @@
 package recall
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -50,6 +51,37 @@ func (d Date) Before(other Date) bool { return d.time().Before(other.time()) }
 // used to judge whether the newest list is stale.
 func (d Date) DaysSince(asOf Date) int {
 	return int(asOf.time().Sub(d.time()).Hours() / 24)
+}
+
+// MarshalJSON writes a date as an ISO "yyyy-mm-dd" string, or "" for the zero
+// date. The struct used to marshal as an object, which the web interface rendered
+// as "[object Object]" everywhere a date was shown; a string shows as the date.
+func (d Date) MarshalJSON() ([]byte, error) {
+	return json.Marshal(d.String())
+}
+
+// UnmarshalJSON reads the ISO-string form, and also the older {year,month,day}
+// object form so a data file or backup written before this change still loads.
+func (d *Date) UnmarshalJSON(b []byte) error {
+	var s string
+	if err := json.Unmarshal(b, &s); err == nil {
+		parsed, perr := ParseDate(s)
+		if perr != nil {
+			return perr
+		}
+		*d = parsed
+		return nil
+	}
+	var obj struct {
+		Year  int        `json:"year"`
+		Month time.Month `json:"month"`
+		Day   int        `json:"day"`
+	}
+	if err := json.Unmarshal(b, &obj); err != nil {
+		return err
+	}
+	*d = Date{Year: obj.Year, Month: obj.Month, Day: obj.Day}
+	return nil
 }
 
 // ParseDate reads an ISO yyyy-mm-dd date, the form every date input sends. An

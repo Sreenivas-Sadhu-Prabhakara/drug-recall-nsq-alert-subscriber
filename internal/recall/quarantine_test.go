@@ -1,6 +1,7 @@
 package recall
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -111,6 +112,48 @@ func TestAppendRejectsBadSupersedesAndMissingProduct(t *testing.T) {
 	bad.Product = ""
 	if _, err := r.AppendQuarantine(bad); err == nil {
 		t.Error("an entry with no product should fail")
+	}
+}
+
+// A partial release must not flip a batch to "released", which reads as back on
+// sale and hides the units still held. It is refused with the remaining count.
+func TestPartialReleaseIsRefused(t *testing.T) {
+	r := New()
+	r.AppendQuarantine(quarantineEntry(ActionQuarantine, "A-23", 100, -1))
+	_, err := r.AppendQuarantine(quarantineEntry(ActionRelease, "A-23", 30, -1))
+	if err == nil {
+		t.Fatal("releasing 30 of 100 quarantined units should be refused")
+	}
+	if !strings.Contains(err.Error(), "70") {
+		t.Errorf("the message should name the 70 units that stay quarantined; got %q", err)
+	}
+	// The batch must still read as quarantined, not released.
+	st := findStatus(r.QuarantineState(), "A-23")
+	if st == nil || st.Status != ActionQuarantine || st.Qty != 100 {
+		t.Errorf("after a refused partial release the batch stays quarantined at 100; got %+v", st)
+	}
+}
+
+// Releasing the whole quantity is the normal case and is allowed. An untracked
+// release (qty 0) keeps the plain status-only flow. A correction is exempt.
+func TestFullAndUntrackedAndCorrectionReleasesAllowed(t *testing.T) {
+	full := New()
+	full.AppendQuarantine(quarantineEntry(ActionQuarantine, "A-23", 100, -1))
+	if _, err := full.AppendQuarantine(quarantineEntry(ActionRelease, "A-23", 100, -1)); err != nil {
+		t.Errorf("releasing the whole batch should be allowed; got %v", err)
+	}
+
+	untracked := New()
+	untracked.AppendQuarantine(quarantineEntry(ActionQuarantine, "A-23", 100, -1))
+	if _, err := untracked.AppendQuarantine(quarantineEntry(ActionRelease, "A-23", 0, -1)); err != nil {
+		t.Errorf("an untracked release (qty 0) should be allowed; got %v", err)
+	}
+
+	corr := New()
+	corr.AppendQuarantine(quarantineEntry(ActionQuarantine, "A-23", 100, -1))
+	fix := quarantineEntry(ActionRelease, "A-23", 30, 0) // corrects entry 0
+	if _, err := corr.AppendQuarantine(fix); err != nil {
+		t.Errorf("a correction (supersedes set) must not be blocked; got %v", err)
 	}
 }
 

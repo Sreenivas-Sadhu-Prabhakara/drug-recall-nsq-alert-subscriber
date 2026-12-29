@@ -30,6 +30,30 @@ func TestReadAlertCSVMapsVaryingHeaders(t *testing.T) {
 	}
 }
 
+// An unquoted comma in a maker's address splits that value and shifts every
+// later column, so the batch read for the row is wrong text and a recalled batch
+// could read as clean. The row still imports, but the operator must be warned.
+func TestReadAlertCSVWarnsOnRaggedRow(t *testing.T) {
+	in := "Name of Product,Batch No,Manufactured By,NSQ Result\n" +
+		"Calpol,A-23,Himalaya Meditek Pvt Ltd, Plot 35, MIDC,Assay\n"
+	alerts, warnings, err := ReadAlertCSV(strings.NewReader(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(alerts) != 1 {
+		t.Fatalf("expected 1 alert, got %d", len(alerts))
+	}
+	found := false
+	for _, w := range warnings {
+		if strings.Contains(w, "row 2") && strings.Contains(w, "not quoted") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("a row wider than the header must warn of a probable unquoted comma; got %v", warnings)
+	}
+}
+
 func TestReadAlertCSVRejectsFileWithoutProduct(t *testing.T) {
 	in := "Batch,Maker\nA-1,X Pharma\n"
 	if _, _, err := ReadAlertCSV(strings.NewReader(in)); err == nil {

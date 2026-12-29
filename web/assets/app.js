@@ -442,7 +442,7 @@
     var sup = byId("q-supersedes").value;
     var body = {
       action: byId("q-action").value,
-      actedOn: dateObj(byId("q-acted").value),
+      actedOn: byId("q-acted").value, // yyyy-mm-dd or ""; the Go Date reads the string
       stockId: byId("q-stock").value,
       product: val("q-product"), maker: val("q-maker"), batch: val("q-batch"),
       qty: val("q-qty"),
@@ -458,14 +458,6 @@
     }).catch(fail);
   });
   byId("q-print").addEventListener("click", function () { window.print(); });
-
-  // The date inputs send yyyy-mm-dd; the Go Date is {year,month,day}. "" means
-  // the zero date, which the server reads as no date.
-  function dateObj(s) {
-    if (!s) return { year: 0, month: 0, day: 0 };
-    var p = s.split("-");
-    return { year: parseInt(p[0], 10), month: parseInt(p[1], 10), day: parseInt(p[2], 10) };
-  }
 
   /* ---------- data & settings ---------- */
   function renderData() {

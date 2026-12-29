@@ -139,6 +139,23 @@ func (r *Register) AppendQuarantine(e QuarantineEntry) (QuarantineEntry, error) 
 			return QuarantineEntry{}, fmt.Errorf("there is no entry %d to correct", e.Supersedes)
 		}
 	}
+	// A fresh release of fewer units than are quarantined would flip the whole
+	// batch to "released" and read as back on sale, hiding the rest (the status
+	// of a batch is its latest entry). Refuse it: release the whole quantity, or
+	// record the units that stay quarantined as a new quarantine entry. A
+	// correction (Supersedes set) is how a mistake is fixed, so it is exempt; an
+	// untracked quantity (0) keeps the plain status-only flow.
+	if e.Action == ActionRelease && e.Qty > 0 && e.Supersedes < 0 {
+		key := stateKey(e)
+		for _, st := range r.QuarantineState() {
+			if keyOf(st.StockID, st.Product, st.Maker, st.Batch) == key &&
+				st.Status == ActionQuarantine && st.Qty > e.Qty {
+				return QuarantineEntry{}, fmt.Errorf(
+					"batch %q has %d unit(s) in quarantine; releasing only %d would read the whole batch as back on sale — release all %d, or first record the %d that stay quarantined",
+					e.Batch, st.Qty, e.Qty, st.Qty, st.Qty-e.Qty)
+			}
+		}
+	}
 	e.Index = len(r.Quarantine)
 	e.RecordedAt = time.Now().UTC().Format(time.RFC3339)
 	e.Version = quarantineVersion
@@ -244,9 +261,15 @@ func (r *Register) QuarantinedUnits() int {
 }
 
 func stateKey(e QuarantineEntry) string {
-	id := e.StockID
+	return keyOf(e.StockID, e.Product, e.Maker, e.Batch)
+}
+
+// keyOf is the shared grouping key for a stock item + batch, so an entry and the
+// derived status of the same shelf of stock key the same way.
+func keyOf(stockID, product, maker, batch string) string {
+	id := stockID
 	if id == "" {
-		id = "product:" + Norm(e.Product) + "|" + Norm(e.Maker)
+		id = "product:" + Norm(product) + "|" + Norm(maker)
 	}
-	return id + "||" + Norm(e.Batch)
+	return id + "||" + Norm(batch)
 }

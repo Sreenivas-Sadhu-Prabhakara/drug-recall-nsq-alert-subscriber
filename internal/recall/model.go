@@ -192,7 +192,11 @@ func (r *Register) PutStock(item StockItem) (StockItem, error) {
 	}
 	item.Batches = cleanBatches(item.Batches)
 	if item.ID == "" {
-		item.ID = newID("stk", len(r.Stock))
+		used := make(map[string]bool, len(r.Stock))
+		for _, s := range r.Stock {
+			used[s.ID] = true
+		}
+		item.ID = freshID("stk", used)
 		r.Stock = append(r.Stock, item)
 		return item, nil
 	}
@@ -255,7 +259,11 @@ func (r *Register) AddList(l RecallList) (RecallList, error) {
 		}
 	}
 	if l.ID == "" {
-		l.ID = newID("lst", len(r.Lists))
+		used := make(map[string]bool, len(r.Lists))
+		for _, e := range r.Lists {
+			used[e.ID] = true
+		}
+		l.ID = freshID("lst", used)
 	}
 	r.Lists = append(r.Lists, l)
 	return l, nil
@@ -299,10 +307,17 @@ func cleanBatches(in []string) []string {
 	return out
 }
 
-// newID makes a short, stable, human-sortable id. The counter keeps ids unique
-// within one save even when several are added before the file is written.
-func newID(prefix string, n int) string {
-	return fmt.Sprintf("%s-%04d", prefix, n+1)
+// freshID makes a short, human-sortable id that no current item uses. It counts
+// up from 1 and skips ids already taken, so removing an item and adding another
+// never hands out a second copy of a live id — a reused id would let the wrong
+// item be edited, removed, or named in the quarantine log.
+func freshID(prefix string, used map[string]bool) string {
+	for n := 1; ; n++ {
+		id := fmt.Sprintf("%s-%04d", prefix, n)
+		if !used[id] {
+			return id
+		}
+	}
 }
 
 // sortMatchesWorstFirst is defined here so both the engine and its tests share
